@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجر الطازج | فواكه وخضروات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2d6a4f; --secondary: #40916c; --accent: #ffb703; --white: #ffffff; }
+        
+        body { 
+            font-family: 'Cairo', sans-serif; margin: 0; padding: 0;
+            background-image: url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1350&q=80');
+            background-size: cover; background-position: center; background-attachment: fixed;
+        }
+
+        .overlay { background: rgba(0, 0, 0, 0.6); min-height: 100vh; padding-bottom: 100px; }
+
+        .admin-nav { background: #1a1a1a; color: white; padding: 12px; position: sticky; top: 0; z-index: 1000; display: flex; justify-content: space-around; align-items: center; }
+        .admin-nav button { background: var(--accent); border: none; padding: 6px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; font-family: 'Cairo'; }
+
+        header { color: white; padding: 30px 10px; text-align: center; }
+        #searchInput { width: 80%; max-width: 400px; padding: 12px 20px; border-radius: 30px; border: none; font-family: 'Cairo'; outline: none; margin-top: 15px; font-size: 1rem; }
+
+        .container { width: 95%; max-width: 1100px; margin: 0 auto; }
+        
+        /* عناوين الأقسام */
+        .category-title { 
+            color: var(--accent); font-size: 2rem; font-weight: 800; 
+            margin: 40px 0 20px; text-align: right; border-right: 5px solid var(--accent); 
+            padding-right: 15px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+
+        /* تصميم البطاقة الجديد (التركيز على الفاكهة) */
+        .card { 
+            background: var(--white); border-radius: 25px; padding: 10px; 
+            text-align: center; transition: 0.3s; position: relative;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); overflow: hidden;
+        }
+        .card:hover { transform: translateY(-8px); }
+        
+        .emoji-area { 
+            font-size: 4.5rem; background: #f9f9f9; border-radius: 20px; 
+            padding: 10px; margin-bottom: 10px; display: block;
+        }
+        
+        .card h3 { font-size: 1rem; margin: 5px 0; color: #333; }
+        
+        .price-tag { 
+            background: var(--primary); color: white; padding: 4px 10px; 
+            border-radius: 15px; font-size: 0.9rem; font-weight: 600; display: inline-block;
+        }
+
+        .price-edit { width: 60px; padding: 4px; border: 2px solid var(--accent); border-radius: 10px; text-align: center; font-family: 'Cairo'; }
+
+        .buy-btn { 
+            background: var(--accent); color: #000; border: none; width: 100%; 
+            padding: 10px; border-radius: 15px; margin-top: 10px; 
+            cursor: pointer; font-weight: 800; font-family: 'Cairo';
+        }
+        
+        .save-btn { background: #e63946; color: white; border: none; padding: 8px; width: 100%; border-radius: 10px; margin-top: 5px; cursor: pointer; }
+
+        /* سلة المشتريات */
+        .cart-float { position: fixed; bottom: 20px; left: 20px; background: var(--primary); color: white; padding: 15px 30px; border-radius: 50px; font-weight: bold; box-shadow: 0 10px 25px rgba(0,0,0,0.4); cursor: pointer; z-index: 100; border: 2px solid var(--accent); }
+        
+        /* الفاتورة */
+        #invoice-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; justify-content: center; align-items: center; }
+        .invoice-content { background: white; padding: 25px; border-radius: 30px; width: 90%; max-width: 450px; text-align: right; }
+        
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border-bottom: 1px solid #eee; padding: 10px; text-align: center; }
+        .del-btn { color: red; font-weight: bold; border: none; background: #fff0f0; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="overlay">
+    <div class="admin-nav">
+        <span id="adminStatus">👋 أهلاً بك في متجرنا</span>
+        <button onclick="handleAdmin()">دخول صاحب المحل 🔐</button>
+    </div>
+
+    <header>
+        <h1>🍎 متجر السلة الخضراء 🥦</h1>
+        <input type="text" id="searchInput" onkeyup="search()" placeholder="ابحث عن طلبك هنا...">
+    </header>
+
+    <div class="container">
+        <div class="category-title">قسم الفواكه 🍓</div>
+        <div class="grid" id="fruitGrid"></div>
+
+        <div class="category-title">قسم الخضروات 🥦</div>
+        <div class="grid" id="veggieGrid"></div>
+    </div>
+</div>
+
+<div class="cart-float" onclick="openInvoice()">🛒 سلة الطلبات (<span id="cart-count">0</span>)</div>
+
+<div id="invoice-modal">
+    <div class="invoice-content">
+        <h2 style="text-align: center; color: var(--primary);">تأكيد الطلبية 📋</h2>
+        <input type="text" id="custName" placeholder="الاسم" style="width:100%; padding:10px; margin-bottom:10px; border-radius:10px; border:1px solid #ddd;">
+        <input type="text" id="custAddr" placeholder="العنوان" style="width:100%; padding:10px; margin-bottom:15px; border-radius:10px; border:1px solid #ddd;">
+        
+        <div id="tableArea"></div>
+        
+        <h3 style="margin: 15px 0;">الإجمالي: <span id="totalPrice">0</span> ريال</h3>
+        
+        <button onclick="sendWhatsApp()" style="background:#25d366; color:white; border:none; padding:15px; width:100%; border-radius:15px; font-weight:bold; font-size:1.1rem; cursor:pointer;">إرسال للواتساب</button>
+        <button onclick="closeInvoice()" style="width:100%; margin-top:10px; background:#f0f0f0; border:none; padding:8px; border-radius:10px; cursor:pointer;">إلغاء</button>
+    </div>
+</div>
+
+<script>
+    const PHONE = "967770312209";
+    const PASS = "123";
+
+    const items = [
+        /* فواكه (15) */
+        { id: 1, name: 'تفاح سكري', price: 12, img: '🍎', cat: 'f' }, { id: 2, name: 'موز هندي', price: 6, img: '🍌', cat: 'f' },
+        { id: 3, name: 'برتقال شموطي', price: 8, img: '🍊', cat: 'f' }, { id: 4, name: 'مانجو يمني', price: 25, img: '🥭', cat: 'f' },
+        { id: 5, name: 'فراولة', price: 15, img: '🍓', cat: 'f' }, { id: 6, name: 'عنب أسود', price: 18, img: '🍇', cat: 'f' },
+        { id: 7, name: 'بطيخ', price: 20, img: '🍉', cat: 'f' }, { id: 8, name: 'كيوي', price: 22, img: '🥝', cat: 'f' },
+        { id: 9, name: 'أناناس', price: 30, img: '🍍', cat: 'f' }, { id: 10, name: 'خوخ', price: 14, img: '🍑', cat: 'f' },
+        { id: 11, name: 'كمثرى', price: 13, img: '🍐', cat: 'f' }, { id: 12, name: 'رمان بلدي', price: 16, img: '🍎', cat: 'f' },
+        { id: 13, name: 'توت أزرق', price: 40, img: '🫐', cat: 'f' }, { id: 14, name: 'جوافة', price: 10, img: '🍈', cat: 'f' },
+        { id: 15, name: 'ليمون حامض', price: 5, img: '🍋', cat: 'f' },
+
+        /* خضروات (15) */
+        { id: 16, name: 'طماطم', price: 5, img: '🍅', cat: 'v' }, { id: 17, name: 'خيار', price: 4, img: '🥒', cat: 'v' },
+        { id: 18, name: 'بطاطس', price: 6, img: '🥔', cat: 'v' }, { id: 19, name: 'بصل أحمر', price: 4, img: '🧅', cat: 'v' },
+        { id: 20, name: 'باذنجان', price: 7, img: '🍆', cat: 'v' }, { id: 21, name: 'فلفل بارد', price: 10, img: '🫑', cat: 'v' },
+        { id: 22, name: 'بروكلي', price: 15, img: '🥦', cat: 'v' }, { id: 23, name: 'جزر', price: 5, img: '🥕', cat: 'v' },
+        { id: 24, name: 'ثوم فصوص', price: 12, img: '🧄', cat: 'v' }, { id: 25, name: 'فطر أبيض', price: 35, img: '🍄', cat: 'v' },
+        { id: 26, name: 'ذرة', price: 8, img: '🌽', cat: 'v' }, { id: 27, name: 'بقدونس', price: 2, img: '🌿', cat: 'v' },
+        { id: 28, name: 'كوسة', price: 9, img: '🥒', cat: 'v' }, { id: 29, name: 'خس', price: 3, img: '🥬', cat: 'v' },
+        { id: 30, name: 'فجل', price: 4, img: '🥗', cat: 'v' }
+    ];
+
+    let products = JSON.parse(localStorage.getItem('myProducts')) || items;
+    let isAdmin = false;
+    let cart = [];
+
+    function render() {
+        const fGrid = document.getElementById('fruitGrid');
+        const vGrid = document.getElementById('veggieGrid');
+        fGrid.innerHTML = ''; vGrid.innerHTML = '';
+
+        products.forEach(p => {
+            const html = `
+                <div class="card" data-name="${p.name}">
+                    <span class="emoji-area">${p.img}</span>
+                    <h3>${p.name}</h3>
+                    <div>
+                        ${isAdmin ? `<input type="number" class="price-edit" value="${p.price}" id="in-${p.id}">` : `<span class="price-tag">${p.price} ريال</span>`}
+                    </div>
+                    ${isAdmin ? `<button class="save-btn" onclick="updatePrice(${p.id})">حفظ</button>` : `<button class="buy-btn" onclick="addToCart(${p.id})">إضافة للسلة</button>`}
+                </div>
+            `;
+            if(p.cat === 'f') fGrid.innerHTML += html; else vGrid.innerHTML += html;
+        });
+    }
+
+    function handleAdmin() {
+        if (!isAdmin) {
+            if (prompt("كلمة المرور:") === PASS) { isAdmin = true; document.getElementById('adminStatus').innerText = "وضع المدير ⚙️"; }
+        } else { isAdmin = false; document.getElementById('adminStatus').innerText = "وضع التسوق 👋"; }
+        render();
+    }
+
+    function updatePrice(id) {
+        const newVal = document.getElementById(`in-${id}`).value;
+        const idx = products.findIndex(p => p.id === id);
+        products[idx].price = parseFloat(newVal);
+        localStorage.setItem('myProducts', JSON.stringify(products));
+        alert("تم التعديل ✅"); render();
+    }
+
+    function addToCart(id) {
+        const p = products.find(x => x.id === id);
+        cart.push({...p, cartId: Date.now() + Math.random()});
+        document.getElementById('cart-count').innerText = cart.length;
+    }
+
+    function remove(cId) {
+        cart = cart.filter(x => x.cartId !== cId);
+        document.getElementById('cart-count').innerText = cart.length;
+        openInvoice();
+    }
+
+    function openInvoice() {
+        if(cart.length === 0) return alert("السلة فارغة!");
+        let h = `<table><tr><th>النوع</th><th>السعر</th><th>حذف</th></tr>`;
+        let total = 0;
+        cart.forEach(i => {
+            h += `<tr><td>${i.name}</td><td>${i.price} ريال</td><td><button class="del-btn" onclick="remove(${i.cartId})">×</button></td></tr>`;
+            total += i.price;
+        });
+        document.getElementById('tableArea').innerHTML = h + `</table>`;
+        document.getElementById('totalPrice').innerText = total;
+        document.getElementById('invoice-modal').style.display = 'flex';
+    }
+
+    function closeInvoice() { document.getElementById('invoice-modal').style.display = 'none'; }
+
+    function search() {
+        let v = document.getElementById('searchInput').value;
+        document.querySelectorAll('.card').forEach(c => {
+            c.style.display = c.getAttribute('data-name').includes(v) ? 'block' : 'none';
+        });
+    }
+
+    function sendWhatsApp() {
+        const n = document.getElementById('custName').value;
+        const a = document.getElementById('custAddr').value;
+        if(!n || !a) return alert("أكمل البيانات!");
+        let m = `*طلب جديد*\n👤 الاسم: ${n}\n📍 العنوان: ${a}\n\n*الطلبات:*\n`;
+        cart.forEach((i, x) => m += `${x+1}. ${i.name} (${i.price} ريال)\n`);
+        m += `\n💰 *الإجمالي: ${document.getElementById('totalPrice').innerText} ريال*`;
+        window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(m)}`);
+        cart = []; document.getElementById('cart-count').innerText = "0"; closeInvoice();
+    }
+
+    render();
+</script>
+</body>
+</html>
